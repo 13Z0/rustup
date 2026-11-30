@@ -1038,9 +1038,24 @@ impl OverrideFile {
                 let channel = contents.trim();
 
                 if channel.is_empty() {
-                    Err(anyhow!(OverrideFileConfigError::Empty))
+                    return Err(anyhow!(OverrideFileConfigError::Empty));
+                }
+
+                let override_ = channel.into();
+                if Path::new(&override_).is_absolute() {
+                    Ok(Self {
+                        toolchain: ToolchainSection {
+                            path: Some(PathBuf::from(override_)),
+                            ..Default::default()
+                        },
+                    })
                 } else {
-                    Ok(channel.into())
+                    Ok(Self {
+                        toolchain: ToolchainSection {
+                            channel: Some(override_),
+                            ..Default::default()
+                        },
+                    })
                 }
             }
             _ => {
@@ -1058,27 +1073,6 @@ impl OverrideFile {
 
     fn is_empty(&self) -> bool {
         self.toolchain.is_empty()
-    }
-}
-
-impl<T: Into<String>> From<T> for OverrideFile {
-    fn from(channel: T) -> Self {
-        let override_ = channel.into();
-        if Path::new(&override_).is_absolute() {
-            Self {
-                toolchain: ToolchainSection {
-                    path: Some(PathBuf::from(override_)),
-                    ..Default::default()
-                },
-            }
-        } else {
-            Self {
-                toolchain: ToolchainSection {
-                    channel: Some(override_),
-                    ..Default::default()
-                },
-            }
-        }
     }
 }
 
